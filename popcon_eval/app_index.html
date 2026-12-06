@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PopCon 분석</title>
+<style>
+  :root { --bg: #f4f4f1; --card: #fcfcfb; --ink: #0b0b0b; --ink2: #52514e; --muted: #8a8984; --line: #e4e3df;
+          --accent: #2a78d6; --ok: #1a7f37; --bad: #cf222e; --drop: #eef3fa; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg: #121211; --card: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #8f8e86;
+            --line: #33332f; --accent: #3987e5; --ok: #3fb950; --bad: #f85149; --drop: #1d2633; }
+  }
+  :root[data-theme="dark"] { --bg: #121211; --card: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #8f8e86;
+            --line: #33332f; --accent: #3987e5; --ok: #3fb950; --bad: #f85149; --drop: #1d2633; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 28px 16px 48px; }
+  h1 { font-size: 24px; margin: 0; }
+  h2 { font-size: 15px; margin: 0 0 10px; color: var(--ink2); }
+  .sub { color: var(--ink2); margin: 4px 0 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
+  .drop { border: 2px dashed var(--line); border-radius: 12px; padding: 26px 16px; text-align: center; cursor: pointer; color: var(--ink2); }
+  .drop.over { border-color: var(--accent); background: var(--drop); }
+  .drop b { color: var(--ink); }
+  .file { margin-top: 10px; font-size: 14px; }
+  audio { width: 100%; margin-top: 8px; }
+  label { display: block; font-weight: 600; margin: 14px 0 6px; }
+  textarea { width: 100%; min-height: 70px; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
+  .hint { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+  button { font: inherit; font-weight: 600; border: 0; background: var(--accent); color: #fff; border-radius: 8px; padding: 9px 20px; cursor: pointer; margin-top: 14px; }
+  button:disabled { opacity: .45; cursor: default; }
+  .steps { list-style: none; padding: 0; margin: 8px 0 0; }
+  .steps li { padding: 4px 0; display: flex; gap: 10px; align-items: center; color: var(--muted); }
+  .steps li.done { color: var(--ink2); }
+  .steps li.now { color: var(--ink); font-weight: 600; }
+  .dot { width: 18px; text-align: center; }
+  .now .dot::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--accent); border-top-color: transparent; animation: spin .8s linear infinite; }
+  .done .dot::before { content: "✓"; color: var(--ok); }
+  .wait .dot::before { content: "·"; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .err { color: var(--bad); margin-top: 8px; white-space: pre-wrap; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .list a { display: block; text-decoration: none; color: inherit; border-top: 1px solid var(--line); padding: 10px 2px; }
+  .list a:first-child { border-top: 0; }
+  .list a:hover .t { color: var(--accent); }
+  .list .t { font-weight: 600; }
+  .list .p { font-size: 13px; color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>PopCon 분석</h1>
+  <p class="sub">노래를 올리면 악기 종류·음량, 템포, 장르, 화성, 길이, 구조, 보컬 8가지를 측정해 보드로 보여 줍니다.</p>
+
+  <section class="card" id="upload">
+    <h2>노래 올리기</h2>
+    <div class="drop" id="drop"><b>노래 파일을 여기로 끌어 놓거나 눌러서 고르세요</b><br><span class="hint">mp3, wav, flac, ogg, m4a</span></div>
+    <input type="file" id="file" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" class="hidden">
+    <div class="file" id="fileinfo"></div>
+    <label for="prompt">프롬프트 (선택)</label>
+    <textarea id="prompt" placeholder="예: funk, instrumental, 110 bpm, live drums, electric bass, brass section"></textarea>
+    <div class="hint">곡을 만들 때 쓴 프롬프트를 넣으면 요구한 요소를 강조해 보여 줍니다. 비워 두면 측정만 합니다.</div>
+    <button id="go" disabled>분석 시작</button>
+  </section>
+
+  <section class="card hidden" id="progress">
+    <h2 id="ptitle">분석 중</h2>
+    <div class="meta" id="pmeta"></div>
+    <ul class="steps" id="steps"></ul>
+    <div class="err" id="perr"></div>
+  </section>
+
+  <section class="card">
+    <h2>지난 분석</h2>
+    <div class="list" id="list"><span class="meta">불러오는 중…</span></div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+let chosen = null, timer = null;
+
+function pick(f) {
+  if (!f) return;
+  chosen = f;
+  $("fileinfo").innerHTML = `<b>${esc(f.name)}</b> <span class="meta">(${(f.size / 1048576).toFixed(1)}MB)</span><audio controls src="${URL.createObjectURL(f)}"></audio>`;
+  $("go").disabled = false;
+}
+$("drop").onclick = () => $("file").click();
+$("file").onchange = (e) => pick(e.target.files[0]);
+["dragenter", "dragover"].forEach((ev) => $("drop").addEventListener(ev, (e) => { e.preventDefault(); $("drop").classList.add("over"); }));
+["dragleave", "drop"].forEach((ev) => $("drop").addEventListener(ev, (e) => { e.preventDefault(); $("drop").classList.remove("over"); }));
+$("drop").addEventListener("drop", (e) => pick(e.dataTransfer.files[0]));
+
+$("go").onclick = async () => {
+  if (!chosen) return;
+  $("go").disabled = true;
+  $("progress").classList.remove("hidden");
+  $("ptitle").textContent = `분석 중: ${chosen.name}`;
+  $("perr").textContent = "";
+  $("pmeta").textContent = "올리는 중…";
+  try {
+    const res = await fetch("/api/analyze", { method: "POST", body: chosen,
+      headers: { "X-Filename": encodeURIComponent(chosen.name), "X-Prompt": encodeURIComponent($("prompt").value) } });
+    const j = await res.json();
+    if (!res.ok) throw new Error(j.error || res.statusText);
+    poll(j.id);
+  } catch (err) {
+    $("perr").textContent = "올리지 못했습니다: " + err.message;
+    $("go").disabled = false;
+  }
+};
+
+function drawSteps(job) {
+  const all = [...job.steps, "보드 만들기"];
+  $("steps").innerHTML = all.map((s, i) => {
+    const cls = job.state === "done" || i < job.step_index ? "done" : i === job.step_index ? "now" : "wait";
+    return `<li class="${cls}"><span class="dot"></span>${esc(s)}</li>`;
+  }).join("");
+}
+function poll(id) {
+  clearInterval(timer);
+  const tick = async () => {
+    const r = await fetch(`/api/job/${id}`);
+    const job = await r.json();
+    $("ptitle").textContent = `분석 중: ${job.title}`;
+    drawSteps(job);
+    if (job.state === "queued") $("pmeta").textContent = `대기 중 · 앞에 ${job.ahead}곡`;
+    else if (job.state === "running") $("pmeta").textContent = `경과 ${mmss(job.elapsed)} · 곡 하나에 보통 2~4분 (서버를 켠 뒤 처음 한 곡은 모델을 불러오느라 더 걸림)`;
+    else if (job.state === "done") { clearInterval(timer); $("pmeta").textContent = "끝났습니다. 보드로 이동합니다…"; location.href = job.board; }
+    else if (job.state === "error") { clearInterval(timer); $("pmeta").textContent = ""; $("perr").textContent = "분석 중 오류: " + job.error; $("go").disabled = false; }
+  };
+  tick(); timer = setInterval(tick, 1500);
+}
+
+async function loadList() {
+  const r = await fetch("/api/list");
+  const j = await r.json();
+  const run = j.running.map((x) => `<a href="#" onclick="poll('${esc(x.id)}');const p=document.getElementById('progress');p.classList.remove('hidden');p.scrollIntoView({behavior:'smooth'});return false">
+      <div class="t">${esc(x.title)} <span class="meta">· ${x.state === "queued" ? "대기 중" : esc(x.step) + " 중"}</span></div><div class="p">${esc(x.prompt) || "프롬프트 없음"}</div></a>`);
+  const done = j.boards.map((b) => `<a href="${esc(b.board)}"><div class="t">${esc(b.name)} <span class="meta">· ${b.duration ? mmss(b.duration) : ""} · ${new Date(b.time * 1000).toLocaleString("ko-KR")}</span></div>
+      <div class="p">${esc(b.prompt) || "프롬프트 없음"}</div></a>`);
+  $("list").innerHTML = [...run, ...done].join("") || '<span class="meta">아직 없습니다</span>';
+}
+loadList(); setInterval(loadList, 5000);
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+torch
+demucs
+librosa
+soundfile
+numpy
+matplotlib
+transformers
+beat-this
+rotary-embedding-torch
