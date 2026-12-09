@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PopCon</title>
+<link rel="preload" href="fonts/Galmuri9.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="board.css">
+</head>
+<body data-state="home" data-view="home">
+
+<!-- ================= 첫 화면 ================= -->
+<main class="stage" id="stage">
+  <img class="bg" src="assets/bg.svg" alt="" draggable="false">
+
+  <img class="px logo" src="assets/logo.svg" alt="PopCon" draggable="false"
+       style="--x:42.5; --y:3.25; --w:39; --h:12">
+
+  <div class="px bird" style="--x:47.15; --y:21.8; --w:37.73; --h:37.73">
+    <img class="bird-closed" src="assets/bird.svg" alt="" draggable="false">
+    <img class="bird-open" src="assets/bird-open.svg" alt="" draggable="false">
+  </div>
+
+  <!-- 왼쪽: 파일 넣기 -->
+  <section class="side side-l" id="sideL">
+    <button type="button" class="px small" id="smallL"
+            style="--x:26.5; --y:16; --w:26; --h:19">
+      <img src="assets/bubble-l-s.svg" alt="" draggable="false">
+      <span class="label" style="--tx:2; --ty:2; --tw:18; --th:11">파일을 드래그 앤 드롭</span>
+    </button>
+    <div class="px big" id="bigL" role="button" tabindex="-1" aria-label="오디오 파일 넣기"
+         style="--x:1.5; --y:7; --w:50; --h:40; --cx:25; --cy:9; --sx:0.52; --sy:0.475">
+      <img src="assets/bubble-l-l.svg" alt="" draggable="false">
+      <span class="title" style="--tx:2; --ty:6.5; --tw:40">파일을 드래그 앤 드롭</span>
+      <label class="pfield" style="--tx:6; --ty:13.5; --tw:32">
+        <span class="plabel">프롬프트 (선택)</span>
+        <textarea id="promptIn" rows="4" spellcheck="false"
+                  placeholder="곡을 만들 때 쓴 프롬프트를 넣으면 요청한 요소를 앞에 보여 줍니다"></textarea>
+      </label>
+      <span class="note" id="noteL" style="--tx:2; --ty:31.5; --tw:40"></span>
+    </div>
+    <input type="file" id="fileInput" accept="audio/*" hidden>
+  </section>
+
+  <!-- 오른쪽: 과거 작업 -->
+  <section class="side side-r" id="sideR">
+    <button type="button" class="px small" id="smallR"
+            style="--x:73; --y:21; --w:26; --h:19">
+      <img src="assets/bubble-r-s.svg" alt="" draggable="false">
+      <span class="label" style="--tx:6; --ty:2; --tw:18; --th:11">과거 파일을 선택</span>
+    </button>
+    <div class="px big" id="bigR"
+         style="--x:74.2; --y:11; --w:50; --h:40; --cx:-1.2; --cy:10; --sx:0.52; --sy:0.475">
+      <img src="assets/bubble-r-l.svg" alt="" draggable="false">
+      <span class="title" style="--tx:7; --ty:6.5; --tw:41">과거 파일을 선택</span>
+      <div class="plist" id="pastList" style="--tx:9.5; --ty:12; --tw:36; --th:21.5"></div>
+    </div>
+  </section>
+</main>
+
+<!-- ================= 분석 화면 (1280 × 1080 판을 화면 폭에 맞춰 늘임) ================= -->
+<div class="app" id="app">
+  <div class="frame">
+    <img class="f-bg" src="assets/bg.svg" alt="" draggable="false">
+    <a class="f-logo" href="#/" aria-label="처음 화면으로"><img src="assets/logo.svg" alt="PopCon" draggable="false"></a>
+
+    <div class="tabs">
+      <img id="tabImg" src="assets/tab-items.svg" alt="" draggable="false">
+      <button type="button" class="tab t-items" data-tab="items">항목별 분석</button>
+      <button type="button" class="tab t-graph" data-tab="graph">그래프 분석</button>
+    </div>
+
+    <div class="folder"></div>
+
+    <!-- 분석 중 -->
+    <section class="view v-wait" id="vWait">
+      <h2 class="w-title" id="wTitle">분석 중</h2>
+      <p class="w-name" id="wName"></p>
+      <ol class="w-steps" id="wSteps"></ol>
+      <p class="w-meta" id="wMeta"></p>
+      <p class="w-err" id="wErr"></p>
+      <a class="w-home" id="wHome" href="#/" hidden>처음으로</a>
+    </section>
+
+    <!-- 항목별 분석 -->
+    <section class="view v-board" id="vBoard">
+      <a class="back" href="#/" aria-label="처음 화면으로"><img src="assets/back.svg" alt="" draggable="false"></a>
+      <p class="req-label">프롬프트에서 추출한 요구사항<span class="song" id="songName"></span></p>
+      <p class="req-words" id="reqWords"></p>
+      <div class="dash" style="--y:308"></div>
+      <div class="player" id="playerMain" style="--x:100; --y:348"></div>
+      <div class="chord" id="chordNow">
+        <div class="c-box"><img id="chordImg" src="assets/chord-T.svg" alt="" draggable="false"><span id="chordRoman"></span></div>
+        <p class="c-label" id="chordLabel">현재 코드</p>
+        <p class="c-name" id="chordName"></p>
+      </div>
+      <div class="dash" style="--y:438"></div>
+      <h2 class="sec-title">항목별 분석</h2>
+      <div class="cards" id="cards"></div>
+    </section>
+
+    <!-- 그래프 분석: 시간축 하나에 8개 요소를 한 줄씩 -->
+    <section class="view v-graph" id="vGraph">
+      <a class="back" href="#/" aria-label="처음 화면으로"><img src="assets/back.svg" alt="" draggable="false"></a>
+      <h2 class="st-title">그래프 분석</h2>
+      <div class="player compact" id="playerGraph" style="--x:524; --y:258"></div>
+      <div class="panel">
+        <i class="pb pb-t"></i><i class="pb pb-b"></i><i class="pb pb-l"></i><i class="pb pb-r"></i><i class="pb-shade"></i>
+      </div>
+      <div class="gbody" id="gbody"></div>
+    </section>
+
+    <!-- 악기 스템별 -->
+    <section class="view v-stems" id="vStems">
+      <a class="back" id="stemsBack" href="#/" aria-label="항목별 분석으로"><img src="assets/back.svg" alt="" draggable="false"></a>
+      <h2 class="st-title">악기 스템별</h2>
+      <p class="st-cap" id="stemsCap"></p>
+      <div class="player compact" id="playerStems" style="--x:524; --y:258"></div>
+      <div class="panel">
+        <i class="pb pb-t"></i><i class="pb pb-b"></i><i class="pb pb-l"></i><i class="pb pb-r"></i><i class="pb-shade"></i>
+      </div>
+      <div class="pairs" id="pairs"></div>
+    </section>
+
+    <!-- 요소별 세부 분석 -->
+    <section class="view v-detail" id="vDetail">
+      <a class="back" id="detailBack" href="#/" aria-label="항목별 분석으로"><img src="assets/back.svg" alt="" draggable="false"></a>
+      <h2 class="st-title" id="detailTitle"></h2>
+      <p class="st-cap" id="detailCap"></p>
+      <div class="player compact" id="playerDetail" style="--x:524; --y:258"></div>
+      <div class="panel">
+        <i class="pb pb-t"></i><i class="pb pb-b"></i><i class="pb pb-l"></i><i class="pb pb-r"></i><i class="pb-shade"></i>
+      </div>
+      <div class="dbody" id="dbody"></div>
+    </section>
+  </div>
+</div>
+
+<script src="main.js"></script>
+<script src="detail.js"></script>
+<script src="graph.js"></script>
+<script src="board.js"></script>
+</body>
+</html>

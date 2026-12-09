@@ -1,0 +1,40 @@
+<svg shape-rendering="crispEdges" width="1280" height="120" viewBox="0 0 128 12" xmlns="http://www.w3.org/2000/svg">
+  
+  <path fill="#F4F1DE" d="
+    M48 3h39v1h-39z
+    M47 4h39v1h-39z
+    M46 5h39v1h-39z
+    M45 6h39v1h-39z
+    M44 7h39v1h-39z
+    M43 8h39v1h-39z
+    M42 9h39v1h-39z
+    M41 10h39v1h-39z
+    M41 11h39v1h-39z
+  " />
+
+  
+  <path fill="#DCD7BE" d="
+    M88 3h39v1h-39z
+    M87 4h39v1h-39z
+    M86 5h39v1h-39z
+    M85 6h39v1h-39z
+    M84 7h39v1h-39z
+    M83 8h39v1h-39z
+    M82 9h39v1h-39z
+    M81 10h39v1h-39z
+  " />
+
+  
+  <path fill="#18221E" d="
+    M48 2h79v1h-79z
+    M47 3h1v1h-1z M87 3h1v1h-1z M127 3h1v1h-1z
+    M46 4h1v1h-1z M86 4h1v1h-1z M126 4h1v1h-1z
+    M45 5h1v1h-1z M85 5h1v1h-1z M125 5h1v1h-1z
+    M44 6h1v1h-1z M84 6h1v1h-1z M124 6h1v1h-1z
+    M43 7h1v1h-1z M83 7h1v1h-1z M123 7h1v1h-1z
+    M42 8h1v1h-1z M82 8h1v1h-1z M122 8h1v1h-1z
+    M41 9h1v1h-1z M81 9h1v1h-1z M121 9h1v1h-1z
+    M40 10h1v1h-1z M80 10h1v1h-1z M120 10h1v1h-1z
+    M0 11h41v1h-41z M80 11h48v1h-48z
+  " />
+</svg>

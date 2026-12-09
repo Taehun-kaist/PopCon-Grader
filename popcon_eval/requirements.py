@@ -26,7 +26,14 @@ GENRES = ["funk", "disco", "soul", "rock", "pop", "jazz", "r&b", "rnb", "hip hop
           "lo-fi", "lofi", "ambient", "trap", "k-pop", "city pop", "classical", "synthwave", "drum and bass", "dubstep"]
 STRUCTURE = ["intro", "verse", "pre-chorus", "prechorus", "chorus", "hook", "bridge", "breakdown", "build", "buildup",
              "drop", "solo", "outro", "interlude"]
-NOTE = r"([A-G](?:#|b|♯|♭)?)"
+# 음이름 + 올림·내림: 'F#', 'Bb', 'F♯', 'B♭', 'F sharp', 'B flat', 'B-flat'
+NOTE = r"([A-G](?:[\s-]*(?:sharp|flat)\b|#|♯|b|♭)?)"
+
+
+def _note(s: str) -> str:
+    """'b flat' → 'Bb', 'f sharp' → 'F#' (글자 하나는 대문자, 올림은 #, 내림은 b)."""
+    acc = s[1:].strip(" -").lower()
+    return s[0].upper() + ("#" if acc in ("#", "♯", "sharp") else "b" if acc in ("b", "♭", "flat") else "")
 LEAD_WORDS = r"(?:-led|led|lead|leading|forward|front|prominent|featured|featuring|loud|dominant)"
 SOFT_WORDS = r"(?:subtle|soft|quiet|background|light|gentle|low)"
 
@@ -44,7 +51,8 @@ def extract(prompt: str | None) -> dict:
     base = parse(prompt)
     instruments = [{"word": i["word"], "instrument": i["instrument"], "sound": i["sound"]} for i in base["instruments"]
                    if i["instrument"] != "vocals"]
-    if re.search(r"\bsynth(?:esizer)?s?\b", low) and not any(i["instrument"] == "synth pad" for i in instruments):
+    # 'synth bass'·'synth pad'의 synth는 따로 신스로 세지 않는다
+    if re.search(r"\bsynth(?:esizer)?s?\b(?!\s+(?:bass|pad)\b)", low) and not any(i["instrument"] == "synth pad" for i in instruments):
         instruments.append({"word": "synthesizer", "instrument": "synthesizer", "sound": None})
 
     # 음량·역할: '악기 + led/forward…' 또는 'subtle/background + 악기'
@@ -68,7 +76,7 @@ def extract(prompt: str | None) -> dict:
         re.search(rf"\b{NOTE}\s*(major|minor)\b", prompt, re.I)
     if m:
         mode = "minor" if m.group(2).lower() in ("minor", "min", "m") else "major"
-        key = f"{m.group(1).upper()} {mode}"
+        key = f"{_note(m.group(1))} {mode}"
     tok = r"[A-G](?:#|b)?(?:maj7|m7|min7|7|m|min|dim|sus2|sus4)?"
     prog = re.search(rf"\b((?:{tok}\s*[-–/|]\s*)+{tok})\b", prompt)   # 'Am - F - C - G' 같은 진행
     chords = re.split(r"\s*[-–/|]\s*", prog.group(1)) if prog else []

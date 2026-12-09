@@ -1,0 +1,241 @@
+@font-face {
+  font-family: "Galmuri9";
+  src: local("Galmuri9"), url("fonts/Galmuri9.woff2") format("woff2");
+  font-display: block;
+}
+
+/* 1칸 = 배경 그림의 한 픽셀. 화면은 가로 128칸, 세로는 최소 60칸이 보이게 맞춘다. */
+:root {
+  --u: min(calc(100vw / 128), calc(100vh / 60));
+  --ink: #18221E;
+  --step: 240ms;
+}
+
+* { box-sizing: border-box; }
+
+/* 배경 그림 아래쪽(108칸까지)은 스크롤로 내려 본다. 스크롤 막대는 숨긴다. */
+html {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar { display: none; }
+
+html, body {
+  margin: 0;
+  background: var(--ink);
+  font-family: "Galmuri9", monospace;
+  color: var(--ink);
+  -webkit-font-smoothing: none;
+  user-select: none;
+}
+
+img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+
+.stage {
+  position: relative;
+  width: calc(128 * var(--u));
+  height: calc(108 * var(--u));
+  min-height: 100vh;
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+.bg {
+  position: absolute;
+  left: 0; top: 0;
+  width: calc(128 * var(--u));
+  height: calc(108 * var(--u));
+}
+
+/* 칸 단위 배치 */
+.px {
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+}
+
+.logo { z-index: 2; }
+
+/* 새 */
+.bird { z-index: 1; pointer-events: none; }
+.bird img { position: absolute; inset: 0; }
+.bird-open { visibility: hidden; }
+body[data-state="left"] .bird-open { visibility: visible; }
+body[data-state="left"] .bird-closed { visibility: hidden; }
+
+/* 말풍선 공통 */
+.small, .big {
+  z-index: 3;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.small img, .big img { position: absolute; inset: 0; pointer-events: none; }
+
+.label, .title, .note {
+  position: absolute;
+  left: calc(var(--tx) * var(--u));
+  top: calc(var(--ty) * var(--u));
+  width: calc(var(--tw) * var(--u));
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.label {
+  height: calc(var(--th) * var(--u));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(1.2 * var(--u));
+}
+.title { font-size: calc(3.3 * var(--u)); line-height: 1; }
+.note  { font-size: calc(1.6 * var(--u)); line-height: 1; }
+
+/* 픽셀 글꼴은 10px 배수에서 가장 또렷하다.
+   반올림한 크기가 말풍선 안쪽 폭을 넘으면 한 단계 내린다
+   (글자 폭 ≈ 글자 크기 × 10.2, 작은 말풍선 안쪽 16.5칸, 큰 말풍선 안쪽 36칸). */
+@supports (font-size: round(nearest, 11px, 10px)) {
+  .label {
+    font-size: max(10px, min(round(nearest, calc(1.2 * var(--u)), 10px),
+                             round(down, calc(1.62 * var(--u)), 10px)));
+  }
+  .title {
+    font-size: max(10px, min(round(nearest, calc(3.3 * var(--u)), 10px),
+                             round(down, calc(3.5 * var(--u)), 10px)));
+  }
+  .note  { font-size: max(10px, round(down, calc(1.6 * var(--u)), 10px)); }
+}
+
+/* 작은 말풍선: 살짝 들썩 */
+.small { transition: transform 120ms steps(2, end), opacity 0s linear var(--step); }
+.small:hover, .small:focus-visible { transform: translateY(calc(-0.5 * var(--u))); }
+.small:focus-visible, .big:focus-visible { outline: none; }
+.small:focus-visible img, .big:focus-visible img {
+  filter: drop-shadow(0 0 0 var(--ink)) brightness(1.04);
+}
+
+/* 큰 말풍선: 닫혔을 때는 작은 말풍선 자리에 작게 접혀 있다 */
+.big {
+  transform-origin: 0 0;
+  transform: translate(calc(var(--cx) * var(--u)), calc(var(--cy) * var(--u))) scale(var(--sx), var(--sy));
+  opacity: 0;
+  pointer-events: none;
+  transition: transform var(--step) steps(5, end), opacity 0s linear var(--step);
+}
+
+/* 한쪽만 열린다 */
+body[data-state="left"]  #sideL .big,
+body[data-state="right"] #sideR .big {
+  transform: none;
+  opacity: 1;
+  pointer-events: auto;
+  transition: transform var(--step) steps(5, end), opacity 0s;
+}
+body[data-state="left"]  #sideL .small,
+body[data-state="right"] #sideR .small {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0s;
+}
+
+#bigR { cursor: default; }
+
+/* 파일을 끌어 올렸을 때 */
+#bigL.drag { transform: translateY(calc(-0.5 * var(--u))); transition: transform 80ms steps(1, end); }
+#bigL.drag img { filter: brightness(1.05); }
+
+/* 큰 왼쪽 말풍선 안 프롬프트 칸 (선택) */
+.pfield {
+  position: absolute;
+  left: calc(var(--tx) * var(--u));
+  top: calc(var(--ty) * var(--u));
+  width: calc(var(--tw) * var(--u));
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.6 * var(--u));
+  cursor: default;
+}
+.plabel { font-size: max(10px, round(down, calc(1.4 * var(--u)), 5px)); }
+.pfield textarea {
+  height: calc(14 * var(--u));
+  resize: none;
+  padding: calc(0.8 * var(--u));
+  font: inherit;
+  font-size: max(10px, round(down, calc(1.4 * var(--u)), 5px));
+  line-height: 1.5;
+  color: var(--ink);
+  background: #FAF7EB;
+  border: calc(0.4 * var(--u)) solid var(--ink);
+  box-shadow: inset 0 calc(-0.4 * var(--u)) 0 #DCD7BE;
+  border-radius: 0;
+  outline: none;
+  user-select: text;
+}
+.pfield textarea::placeholder { color: #8C8A78; }
+.pfield textarea:focus { background: #FFFDF4; }
+
+/* 큰 오른쪽 말풍선 안 지난 분석 목록 */
+.plist {
+  position: absolute;
+  left: calc(var(--tx) * var(--u));
+  top: calc(var(--ty) * var(--u));
+  width: calc(var(--tw) * var(--u));
+  height: calc(var(--th) * var(--u));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: calc(0.8 * var(--u));
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink) #DCD7BE;
+  cursor: default;
+}
+.plist::-webkit-scrollbar { width: calc(0.8 * var(--u)); }
+.plist::-webkit-scrollbar-track { background: #DCD7BE; }
+.plist::-webkit-scrollbar-thumb { background: var(--ink); }
+.pitem {
+  display: block;
+  width: 100%;
+  padding: calc(0.7 * var(--u)) calc(0.8 * var(--u));
+  border: 0;
+  border-bottom: calc(0.3 * var(--u)) dashed #DFD9C0;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.pitem:last-child { border-bottom: 0; }
+.pitem:hover, .pitem:focus-visible {
+  outline: none;
+  background: #FAF7EB;
+  box-shadow: inset calc(0.4 * var(--u)) 0 0 #3A5A40;
+}
+.pitem b, .pitem small {
+  display: block;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-weight: normal;
+}
+.pitem b { font-size: max(10px, round(down, calc(1.6 * var(--u)), 5px)); line-height: 1.3; }
+.pitem small { font-size: max(10px, round(down, calc(1.25 * var(--u)), 5px)); line-height: 1.4; color: #6B6F5E; margin-top: calc(0.2 * var(--u)); }
+.pitem.run b::after { content: " · 분석 중"; color: #B5172C; }
+.pmsg {
+  margin: calc(2 * var(--u)) 0 0;
+  text-align: center;
+  font-size: max(10px, round(down, calc(1.4 * var(--u)), 5px));
+  color: #6B6F5E;
+  line-height: 1.5;
+}
+
+.note.err { animation: blink 0.6s steps(1, end) 3; }
+@keyframes blink { 50% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --step: 0ms; }
+}

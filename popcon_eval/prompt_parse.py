@@ -19,7 +19,13 @@ LEXICON: dict[str, tuple[str, str, str | None]] = {
     # 드럼
     "live drums": ("live drums", "drums", "live"), "acoustic drums": ("live drums", "drums", "live"),
     "drum machine": ("drum machine", "drums", "drum machine"), "drum kit": ("drums", "drums", None),
-    "drums": ("drums", "drums", None),
+    "drums": ("drums", "drums", None), "drum": ("drums", "drums", None),
+    "kick drum": ("drums", "drums", None), "kick": ("drums", "drums", None), "kicks": ("drums", "drums", None),
+    "snare drum": ("drums", "drums", None), "snare": ("drums", "drums", None), "snares": ("drums", "drums", None),
+    "hi hat": ("drums", "drums", None), "hi hats": ("drums", "drums", None),     # 'hi-hat'은 하이픈이 공백이 됨
+    "hihat": ("drums", "drums", None), "hihats": ("drums", "drums", None),
+    "cymbal": ("drums", "drums", None), "cymbals": ("drums", "drums", None),
+    "breakbeat": ("drums", "drums", None), "breakbeats": ("drums", "drums", None),
     # 베이스
     "electric bass": ("electric bass", "bass", "electric"), "bass guitar": ("electric bass", "bass", "electric"),
     "synth bass": ("synth bass", "bass", "synth"), "bass": ("bass", "bass", None),
@@ -65,8 +71,12 @@ def _measure(inst: str) -> str:
 
 
 def parse(prompt: str) -> dict:
-    text = " " + re.sub(r"[^a-z0-9&\s]", " ", prompt.lower()) + " "
+    # 쉼표·세미콜론·슬래시·줄바꿈은 " , "로 남겨, 'Synth, Bass'가 'synth bass' 한 단어로 붙지 않게 한다
+    text = re.sub(r"[^a-z0-9&\s,;/|]", " ", prompt.lower())
+    text = " " + re.sub(r"[,;/|\n]", " , ", text) + " "
     text = re.sub(r"\s+", " ", text)
+    # 장르 이름 속 악기 단어('drum and bass'의 drum·bass)는 악기로 세지 않는다
+    text = re.sub(r" drum (?:and|n|&) bass ", lambda m: " " + "_" * (len(m.group(0)) - 2) + " ", text)
     found: list[tuple[int, dict]] = []
     seen = set()
     for phrase in sorted(LEXICON, key=len, reverse=True):
